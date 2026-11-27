@@ -10,6 +10,7 @@ module Data.Schema.Type
     ( SchemaF (..)
     , Schema
     , Type (..)
+    , UnknownRule (..)
     , sumType
     , prodType
     ) where
@@ -18,6 +19,7 @@ import           Control.Applicative          ((<|>))
 import           Data.Fix                     (Fix (..))
 import           Data.Functor.Classes         (Eq1, Read1, Show1)
 import           Data.Functor.Classes.Generic (FunctorClassesDefault (..))
+import           Data.Word                    (Word64)
 import           GHC.Generics                 (Generic, Generic1)
 
 
@@ -27,9 +29,23 @@ data Type
     | TyWord16
     | TyWord32
     | TyWord64
+    | TyInt8
+    | TyInt16
+    | TyInt32
+    | TyInt64
     | TyBin
     | TyFixedBin Int
+    | TyMaxBin Int
+    | TyText
+    | TyMaxText Int
     | TyName String
+    deriving (Show, Read, Eq)
+
+-- | Rule for unknown tags of a sum.
+data UnknownRule
+    = Reject
+    | Skip
+    | Keep
     deriving (Show, Read, Eq)
 
 type DatatypeName = (String, String)
@@ -38,12 +54,20 @@ data SchemaF a
     = Empty
     | Atom Type
     | List a
+    | ListMax Int a
+    | Optional a
 
     | Prod [a]
     | Field String a
+    | AddedIn Int a
+    | RetiredField
 
     | Sum (Maybe DatatypeName) [a]
     | Con String a
+    | Tag Word64 a
+      -- ^ The wire tag of a constructor, when different from the position.
+    | OnUnknown UnknownRule a
+    | Newtype (Maybe DatatypeName) a
 
     | Module String [a]
     | Schema [a]
