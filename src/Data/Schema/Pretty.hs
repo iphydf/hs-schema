@@ -8,16 +8,23 @@ ppSchema :: Schema -> Doc ()
 ppSchema = (<> line) . foldFix go
 
 go :: SchemaF (Doc ()) -> Doc ()
-go (Atom ty)                 = pretty $ show ty
-go (Field name ty)           = pretty name <+> pretty "::" <+> ty
-go (List ty)                 = pretty "repeated" <+> ty
-go (Con name ty)             = pretty name <+> equals <+> ty
-go (Prod fields)             = braces (line <> indent 2 (vcat fields) <> line)
-go (Sum Nothing cons)        = vcat cons
+go (Atom ty)                  = pretty $ show ty
+go (Field name ty)            = pretty name <+> pretty "::" <+> ty
+go (List ty)                  = pretty "repeated" <+> ty
+go (ListMax n ty)             = pretty "repeated" <+> ty <+> parens (pretty "at most" <+> pretty n)
+go (Optional ty)              = pretty "optional" <+> ty
+go (AddedIn v ty)             = ty <+> parens (pretty "since" <+> pretty v)
+go RetiredField               = pretty "retired"
+go (OnUnknown rule ty)        = ty <+> parens (pretty "unknown tags:" <+> pretty (show rule))
+go (Newtype Nothing ty)       = pretty "newtype" <+> ty
+go (Newtype (Just (m, t)) ty) = pretty ("newtype " <> m <> "." <> t) <+> equals <+> ty
+go (Con name ty)              = pretty name <+> equals <+> ty
+go (Prod fields)              = braces (line <> indent 2 (vcat fields) <> line)
+go (Sum Nothing cons)         = vcat cons
 go (Sum (Just (m, ty)) cons) =
     pretty ("type " <> m <> "." <> ty) <+> braces (
         line <> indent 2 (vcat cons)
         <> line)
-go (Module name ss)          = vsep [pretty "module" <+> pretty name, vcat ss]
-go (Schema mods)             = vsep [pretty "schema 1.0;", line <> vcat (punctuate line mods)]
-go Empty                     = pretty "<empty>"
+go (Module name ss)           = vsep [pretty "module" <+> pretty name, vcat ss]
+go (Schema mods)              = vsep [pretty "schema 1.0;", line <> vcat (punctuate line mods)]
+go Empty                      = pretty "<empty>"

@@ -25,6 +25,9 @@ library
     Data.Schema
     Data.Schema.Builder
     Data.Schema.C
+    Data.Schema.Codec
+    Data.Schema.Codec.Get
+    Data.Schema.Codec.Put
     Data.Schema.Deinline
     Data.Schema.OpenAPI.Haskell
     Data.Schema.OpenAPI.Types
@@ -35,6 +38,7 @@ library
   build-depends:
       aeson
     , base                 <5
+    , bytestring
     , casing
     , data-fix
     , prettyprinter
@@ -51,6 +55,7 @@ test-suite testsuite
   hs-source-dirs:     test
   main-is:            testsuite.hs
   other-modules:
+    Data.Schema.CodecSpec
     Data.Schema.CSpec
     Data.Schema.PrettySpec
   ghc-options:        -Wall
@@ -60,5 +65,8 @@ test-suite testsuite
     , bytestring
     , groom
     , hspec
+    , msgpack-binary
+    , msgpack-types
     , QuickCheck
     , schema
+    , text

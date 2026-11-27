@@ -51,6 +51,12 @@ flattenFields ns prefix = conName . unFix &&& foldFix go
     go Module{}               = []
     go Schema{}               = []
     go List{}                 = []
+    go ListMax{}              = []
+    go Optional{}             = []
+    go RetiredField           = []
+    go (AddedIn _ tys)        = tys
+    go (OnUnknown _ tys)      = tys
+    go (Newtype _ tys)        = tys
 
     conName (Con name _) = StructName
         { snType = pretty $ toCName name
@@ -101,13 +107,18 @@ genStruct (StructName sName _) fields =
     go (StructField f TyWord16)   = [pretty "uint16_t" <+> f]
     go (StructField f TyWord32)   = [pretty "uint32_t" <+> f]
     go (StructField f TyWord64)   = [pretty "uint64_t" <+> f]
+    go (StructField f TyInt8)     = [pretty "int8_t"   <+> f]
+    go (StructField f TyInt16)    = [pretty "int16_t"  <+> f]
+    go (StructField f TyInt32)    = [pretty "int32_t"  <+> f]
+    go (StructField f TyInt64)    = [pretty "int64_t"  <+> f]
     go (StructField f (TyName s)) = [pretty s <+> f]
     go (StructField f (TyFixedBin s)) =
         [pretty "uint8_t" <+> f <> brackets (pretty s)]
-    go (StructField f TyBin) =
+    go (StructField f ty) | isBytes ty =
         [ pretty "uint8_t *" <> f
         , pretty "uint32_t " <> f <> pretty "_size"
         ]
+    go (StructField f _) = [pretty "/* unsupported */" <+> f]
 
 eventParam :: Doc () -> Doc () -> Doc () -> Doc ()
 eventParam qual sName params =
@@ -128,12 +139,23 @@ getterDeclFor decl = \case
     (StructField f TyWord16)     -> [decl "uint16_t " f]
     (StructField f TyWord32)     -> [decl "uint32_t " f]
     (StructField f TyWord64)     -> [decl "uint64_t " f]
+    (StructField f TyInt8)       -> [decl "int8_t "   f]
+    (StructField f TyInt16)      -> [decl "int16_t "  f]
+    (StructField f TyInt32)      -> [decl "int32_t "  f]
+    (StructField f TyInt64)      -> [decl "int64_t "  f]
     (StructField f (TyName s))   -> [decl (s <> " ")  f]
     (StructField f TyFixedBin{}) -> [decl "const uint8_t *" f]
-    (StructField f TyBin) ->
+    (StructField f _) ->
         [ decl "const uint8_t *" f
         , decl "uint32_t " (f <> pretty "_size")
         ]
+
+-- | Types stored as a pointer and a size.
+isBytes :: Type -> Bool
+isBytes TyBin         = True
+isBytes TyMaxBin{}    = True
+isBytes TyMaxText{}   = True
+isBytes _             = False
 
 genGetterDecls :: StructName -> [StructField] -> Doc ()
 genGetterDecls (StructName sName fName) fields =
@@ -180,10 +202,14 @@ genSetterDefn (StructName sName fName) = go
     go (StructField field TyWord16)     = simpleDefn "uint16_t " field
     go (StructField field TyWord32)     = simpleDefn "uint32_t " field
     go (StructField field TyWord64)     = simpleDefn "uint64_t " field
+    go (StructField field TyInt8)       = simpleDefn "int8_t "   field
+    go (StructField field TyInt16)      = simpleDefn "int16_t "  field
+    go (StructField field TyInt32)      = simpleDefn "int32_t "  field
+    go (StructField field TyInt64)      = simpleDefn "int64_t "  field
     go (StructField field (TyName s))   = simpleDefn (s <> " ")  field
     go (StructField field (TyFixedBin n)) =
         defn mempty (setFixedBin n) "const uint8_t *" field
-    go (StructField field TyBin) =
+    go (StructField field _) =
         defn (pretty ", uint32_t size") setBin "const uint8_t *" field
 
 -- | @fieldName' -> field_name@

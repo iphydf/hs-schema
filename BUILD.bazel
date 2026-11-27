@@ -17,6 +17,7 @@ haskell_library(
     deps = [
         "//third_party/haskell:aeson",
         "//third_party/haskell:base",
+        "//third_party/haskell:bytestring",
         "//third_party/haskell:casing",
         "//third_party/haskell:data-fix",
         "//third_party/haskell:prettyprinter",
@@ -34,10 +35,13 @@ hspec_test(
     size = "small",
     deps = [
         ":hs-schema",
+        "//hs-msgpack-binary",
+        "//hs-msgpack-types",
         "//third_party/haskell:QuickCheck",
         "//third_party/haskell:base",
         "//third_party/haskell:bytestring",
         "//third_party/haskell:groom",
         "//third_party/haskell:hspec",
+        "//third_party/haskell:text",
     ],
 )

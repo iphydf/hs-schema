@@ -10,6 +10,7 @@ module Data.Schema.Type
     ( SchemaF (..)
     , Schema
     , Type (..)
+    , UnknownRule (..)
     , sumType
     , prodType
     ) where
@@ -27,9 +28,22 @@ data Type
     | TyWord16
     | TyWord32
     | TyWord64
+    | TyInt8
+    | TyInt16
+    | TyInt32
+    | TyInt64
     | TyBin
     | TyFixedBin Int
+    | TyMaxBin Int
+    | TyMaxText Int
     | TyName String
+    deriving (Show, Read, Eq)
+
+-- | Rule for unknown tags of a sum.
+data UnknownRule
+    = Reject
+    | Skip
+    | Keep
     deriving (Show, Read, Eq)
 
 type DatatypeName = (String, String)
@@ -38,12 +52,18 @@ data SchemaF a
     = Empty
     | Atom Type
     | List a
+    | ListMax Int a
+    | Optional a
 
     | Prod [a]
     | Field String a
+    | AddedIn Int a
+    | RetiredField
 
     | Sum (Maybe DatatypeName) [a]
     | Con String a
+    | OnUnknown UnknownRule a
+    | Newtype (Maybe DatatypeName) a
 
     | Module String [a]
     | Schema [a]
